@@ -1,7 +1,3 @@
-Here is a complete, professional `README.md` file tailored to your project. You can save this as **`README.md`** in the root folder of your project (and push it to GitHub for Render).
-
----
-
 # ⚔️ Chess Platform
 
 A multi-mode web-based Chess Platform built with **Python (Flask)**, **Stockfish AI**, and **Vanilla JavaScript**. It supports standard 2-player chess, AI matches with adjustable difficulty, a 12×12 four-player variant, and a two-half custom board editor.

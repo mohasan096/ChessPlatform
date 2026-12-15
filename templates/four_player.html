@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>4-Player Chess (12x12)</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    #board {
+      display: grid;
+      grid-template-columns: repeat(12, 42px);
+      border: 2px solid #444;
+      margin: 0 auto;
+    }
+    .sq {
+      width: 42px; height: 42px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px; cursor: pointer; user-select: none;
+    }
+    .light { background: #f0d9b5; }
+    .dark  { background: #b58863; }
+    .sel   { outline: 3px solid gold; z-index: 1; }
+    .red    { color: #c0392b; }
+    .blue   { color: #2471a3; }
+    .yellow { color: #b7950b; }
+    .green  { color: #1e8449; }
+  </style>
+</head>
+<body>
+  <div class="game-wrap">
+    <h1>4-Player Chess (12×12)</h1>
+    <div id="turnInfo">Red's turn</div>
+    <div id="board"></div>
+    <br>
+    <button onclick="init()">Reset</button>
+    <a href="/"><button type="button">Lobby</button></a>
+  </div>
+
+  <script>
+    const N = 12; // 12x12 board (indices 0..11)
+    const P = { r: '♜', n: '♞', b: '♝', q: '♛', k: '♚', p: '♟' };
+
+    let board = [];
+    let selected = null;
+    let turn = 0; // 0=Red (bottom), 1=Blue (left), 2=Yellow (top), 3=Green (right)
+    const players = ['red', 'blue', 'yellow', 'green'];
+
+    function init() {
+      board = Array.from({ length: N }, () => Array(N).fill(null));
+      const back = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
+
+      // Indices 2..9 span 8 squares across each side of the 12x12 board
+      for (let i = 0; i < 8; i++) {
+        const pos = i + 2;
+
+        // Red (Bottom): back row = 11, pawns = 10, cols 2..9
+        board[11][pos] = { type: back[i], player: 0, cls: 'red' };
+        board[10][pos] = { type: 'p',     player: 0, cls: 'red' };
+
+        // Blue (Left): back col = 0, pawns = 1, rows 2..9
+        board[pos][0] = { type: back[i], player: 1, cls: 'blue' };
+        board[pos][1] = { type: 'p',     player: 1, cls: 'blue' };
+
+        // Yellow (Top): back row = 0, pawns = 1, cols 2..9
+        board[0][pos] = { type: back[i], player: 2, cls: 'yellow' };
+        board[1][pos] = { type: 'p',     player: 2, cls: 'yellow' };
+
+        // Green (Right): back col = 11, pawns = 10, rows 2..9
+        board[pos][11] = { type: back[i], player: 3, cls: 'green' };
+        board[pos][10] = { type: 'p',     player: 3, cls: 'green' };
+      }
+
+      turn = 0;
+      selected = null;
+      render();
+      document.getElementById("turnInfo").innerText = "Red's turn";
+    }
+
+    function render() {
+      const el = document.getElementById("board");
+      el.innerHTML = "";
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const d = document.createElement("div");
+          d.className = "sq " + ((r + c) % 2 ? "dark" : "light");
+          const v = board[r][c];
+          if (v) {
+            d.textContent = P[v.type];
+            d.classList.add(v.cls);
+          }
+          if (selected && selected.r === r && selected.c === c) d.classList.add("sel");
+          d.onclick = () => clickSquare(r, c);
+          el.appendChild(d);
+        }
+      }
+    }
+
+    function clickSquare(r, c) {
+      const v = board[r][c];
+      if (selected) {
+        if (v && v.player === turn) {
+          selected = { r, c };
+          render();
+          return;
+        }
+        if (isLegalMove(selected, { r, c })) {
+          board[r][c] = board[selected.r][selected.c];
+          board[selected.r][selected.c] = null;
+          selected = null;
+          turn = (turn + 1) % 4;
+          document.getElementById("turnInfo").innerText =
+            players[turn].charAt(0).toUpperCase() + players[turn].slice(1) + "'s turn";
+          render();
+          return;
+        }
+        selected = null;
+        render();
+        return;
+      }
+      if (v && v.player === turn) {
+        selected = { r, c };
+        render();
+      }
+    }
+
+    function isLegalMove(from, to) {
+      const p = board[from.r][from.c];
+      const dr = to.r - from.r, dc = to.c - from.c;
+      const adr = Math.abs(dr), adc = Math.abs(dc);
+      const dest = board[to.r][to.c];
+
+      switch (p.type) {
+        case 'p': {
+          let fdr = 0, fdc = 0;
+          if (p.player === 0) fdr = -1; // Red moves up
+          if (p.player === 2) fdr =  1; // Yellow moves down
+          if (p.player === 1) fdc =  1; // Blue moves right
+          if (p.player === 3) fdc = -1; // Green moves left
+
+          if (dr === fdr && dc === fdc && !dest) return true;
+          if (dr === 2 * fdr && dc === 2 * fdc && !dest && !board[from.r + fdr][from.c + fdc]) return true;
+          if (dest && dest.player !== p.player) {
+            if (fdr !== 0 && dr === fdr && adc === 1) return true;
+            if (fdc !== 0 && dc === fdc && adr === 1) return true;
+          }
+          return false;
+        }
+        case 'n': return (adr === 2 && adc === 1) || (adr === 1 && adc === 2);
+        case 'b': return adr === adc && pathClear(from, to);
+        case 'r': return (dr === 0 || dc === 0) && pathClear(from, to);
+        case 'q': return (adr === adc || dr === 0 || dc === 0) && pathClear(from, to);
+        case 'k': return adr <= 1 && adc <= 1 && (adr + adc > 0);
+      }
+      return false;
+    }
+
+    function pathClear(from, to) {
+      const dr = Math.sign(to.r - from.r), dc = Math.sign(to.c - from.c);
+      let r = from.r + dr, c = from.c + dc;
+      while (r !== to.r || c !== to.c) {
+        if (board[r][c]) return false;
+        r += dr;
+        c += dc;
+      }
+      return true;
+    }
+
+    init();
+  </script>
+</body>
+</html>

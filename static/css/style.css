@@ -1,0 +1,41 @@
+﻿* { box-sizing: border-box; }
+body {
+  font-family: system-ui, sans-serif;
+  background: #1c1c1e;
+  color: #eee;
+  margin: 0;
+  padding: 24px;
+  display: flex;
+  justify-content: center;
+}
+.lobby { max-width: 900px; width: 100%; text-align: center; }
+.lobby h1 { font-size: 42px; margin-bottom: 32px; }
+.modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+.mode-card {
+  display: block; padding: 28px; border-radius: 14px;
+  background: #2c2c2e; color: #eee; text-decoration: none;
+  transition: transform .15s, background .15s;
+}
+.mode-card:hover { transform: translateY(-4px); background: #3a3a3c; }
+.mode-card h2 { margin: 0 0 8px; }
+.game-wrap { text-align: center; }
+#status, #turnInfo { margin: 12px 0; font-size: 18px; min-height: 24px; }
+button {
+  padding: 8px 16px; font-size: 15px; border-radius: 8px;
+  border: none; cursor: pointer; margin: 4px; background: #3a3a3c; color: #eee;
+}
+button:hover { background: #4a4a4c; }
+select { padding: 8px; border-radius: 8px; }
+.how-to-play {
+  margin-top: 28px; padding: 20px 24px; border-radius: 14px;
+  background: #2c2c2e; text-align: left; line-height: 1.6;
+}
+.how-to-play h2 { margin: 0 0 10px; font-size: 20px; }
+.how-to-play ul { margin: 0; padding-left: 20px; }
+.how-to-play li { margin-bottom: 6px; color: #d1d1d6; }
+.credits {
+  margin-top: 24px; padding-top: 14px; border-top: 1px solid #3a3a3c;
+  font-size: 14px; color: #aeaeb2;
+}
+.credits a { color: #64d2ff; text-decoration: none; }
+.credits a:hover { text-decoration: underline; }

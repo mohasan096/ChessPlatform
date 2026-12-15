@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Custom Setup Chess — Two-Half Setup</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    .setup-wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .setup-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      align-items: center;
+      margin: 12px 0;
+      padding: 12px;
+      background: #2c2c2e;
+      border-radius: 12px;
+    }
+    .player-panels {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin: 14px 0;
+      text-align: left;
+    }
+    @media (max-width: 680px) {
+      .player-panels { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: #2c2c2e;
+      border: 2px solid #3a3a3c;
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .panel.active-editor {
+      border-color: #64d2ff;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .panel-header h3 {
+      margin: 0;
+      font-size: 17px;
+    }
+    .badge {
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #3a3a3c;
+      color: #d1d1d6;
+    }
+    .badge.ready {
+      background: #1e8449;
+      color: #fff;
+    }
+    .palette {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0 10px;
+    }
+    .palette button {
+      font-size: 24px;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .palette button.selected {
+      outline: 2px solid #64d2ff;
+      background: #48484a;
+    }
+    .panel-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .panel-actions button {
+      font-size: 13px;
+      padding: 6px 10px;
+      margin: 0;
+    }
+    #board {
+      display: grid;
+      grid-template-columns: repeat(8, 60px);
+      border: 3px solid #444;
+      margin: 14px auto;
+      width: fit-content;
+    }
+    .sq {
+      width: 60px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 38px;
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+    }
+    .light { background: #f0d9b5; }
+    .dark  { background: #b58863; }
+    /* Subtle half-board indicators */
+    .black-half { box-shadow: inset 0 0 0 1px rgba(44, 62, 80, 0.25); }
+    .white-half { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
+    .half-divider { border-bottom: 3px solid #64d2ff !important; }
+    .sq.locked-sq { cursor: not-allowed; opacity: 0.92; }
+    .info {
+      margin: 8px 0;
+      font-size: 14px;
+      color: #aeaeb2;
+    }
+    .start-btn {
+      background: #2e7d32 !important;
+      font-weight: 600;
+    }
+    .start-btn:hover {
+      background: #388e3c !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="setup-wrap">
+    <h1>🛠️ Two-Half Custom Setup</h1>
+    <div class="info">
+      <b>Black</b> sets up the top half (ranks 8–5) &bull; <b>White</b> sets up the bottom half (ranks 4–1).
+      Each player can only edit their own half. Right-click a square in your half to remove a piece.
+    </div>
+
+    <div class="setup-controls">
+      <label>
+        Turn to move first:
+        <select id="turnSide">
+          <option value="w" selected>White</option>
+          <option value="b">Black</option>
+        </select>
+      </label>
+      <label>
+        Opponent:
+        <select id="playMode">
+          <option value="pvp">2 Player</option>
+          <option value="bot" selected>vs Bot</option>
+        </select>
+      </label>
+      <button type="button" onclick="resetStandardBoth()">Reset Standard</button>
+      <button type="button" onclick="clearBoth()">Clear Both Halves</button>
+    </div>
+
+    <div class="player-panels">
+      <!-- BLACK SETUP PANEL (rows 0..3) -->
+      <div class="panel" id="panel-b">
+        <div class="panel-header">
+          <h3>♚ Black Setup (Top Half)</h3>
+          <span class="badge" id="badge-b">Editing</span>
+        </div>
+        <div class="palette" id="palette-b"></div>
+        <div class="panel-actions">
+          <button type="button" onclick="applyStandardHalf('b')">Standard Half</button>
+          <button type="button" onclick="randomizeHalf('b')">Randomize Half</button>
+          <button type="button" onclick="clearHalf('b')">Clear Half</button>
+          <button type="button" id="lockBtn-b" onclick="toggleLock('b')">Lock Black</button>
+        </div>
+      </div>
+
+      <!-- WHITE SETUP PANEL (rows 4..7) -->
+      <div class="panel active-editor" id="panel-w">
+        <div class="panel-header">
+          <h3>♔ White Setup (Bottom Half)</h3>
+          <span class="badge" id="badge-w">Editing</span>
+        </div>
+        <div class="palette" id="palette-w"></div>
+        <div class="panel-actions">
+          <button type="button" onclick="applyStandardHalf('w')">Standard Half</button>
+          <button type="button" onclick="randomizeHalf('w')">Randomize Half</button>
+          <button type="button" onclick="clearHalf('w')">Clear Half</button>
+          <button type="button" id="lockBtn-w" onclick="toggleLock('w')">Lock White</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="board"></div>
+
+    <div>
+      <button type="button" class="start-btn" onclick="startGame()">Start Game</button>
+      <a href="/"><button type="button">Lobby</button></a>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  <script>
+    const N = 8;
+    const PIECES = ['p', 'n', 'b', 'r', 'q', 'k'];
+    const GLYPH = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' };
+    const BACK_RANK = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
+
+    // rows 0..3 = Black's half; rows 4..7 = White's half
+    let board = Array.from({ length: N }, () => Array(N).fill(null));
+    let selectedPiece = { w: 'p', b: 'p' };
+    let locked = { w: false, b: false };
+    let activeSide = 'w';
+
+    function ownsHalf(side, r) {
+      return side === 'b' ? (r >= 0 && r <= 3) : (r >= 4 && r <= 7);
+    }
+
+    function buildPalettes() {
+      ['b', 'w'].forEach(side => {
+        const container = document.getElementById("palette-" + side);
+        container.innerHTML = "";
+        PIECES.forEach(type => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = GLYPH[type];
+          btn.title = (side === 'w' ? "White " : "Black ") + type.toUpperCase();
+          if (selectedPiece[side] === type) btn.classList.add("selected");
+          btn.onclick = () => {
+            selectedPiece[side] = type;
+            setActiveSide(side);
+            buildPalettes();
+          };
+          container.appendChild(btn);
+        });
+      });
+    }
+
+    function setActiveSide(side) {
+      activeSide = side;
+      document.getElementById("panel-w").classList.toggle("active-editor", side === 'w');
+      document.getElementById("panel-b").classList.toggle("active-editor", side === 'b');
+    }
+
+    function updateLockUI() {
+      ['w', 'b'].forEach(side => {
+        const badge = document.getElementById("badge-" + side);
+        const btn = document.getElementById("lockBtn-" + side);
+        if (locked[side]) {
+          badge.textContent = "Locked";
+          badge.classList.add("ready");
+          btn.textContent = side === 'w' ? "Unlock White" : "Unlock Black";
+        } else {
+          badge.textContent = "Editing";
+          badge.classList.remove("ready");
+          btn.textContent = side === 'w' ? "Lock White" : "Lock Black";
+        }
+      });
+    }
+
+    function toggleLock(side) {
+      locked[side] = !locked[side];
+      updateLockUI();
+      render();
+    }
+
+    function clearHalf(side) {
+      if (locked[side]) {
+        alert((side === 'w' ? "White" : "Black") + "'s half is locked. Unlock it first to edit.");
+        return;
+      }
+      for (let r = 0; r < N; r++) {
+        if (!ownsHalf(side, r)) continue;
+        for (let c = 0; c < N; c++) {
+          board[r][c] = null;
+        }
+      }
+      setActiveSide(side);
+      render();
+    }
+
+    function applyStandardHalf(side) {
+      if (locked[side]) {
+        alert((side === 'w' ? "White" : "Black") + "'s half is locked. Unlock it first to edit.");
+        return;
+      }
+      clearHalf(side);
+      if (side === 'b') {
+        for (let c = 0; c < N; c++) {
+          board[0][c] = { type: BACK_RANK[c], side: 'b' };
+          board[1][c] = { type: 'p', side: 'b' };
+        }
+      } else {
+        for (let c = 0; c < N; c++) {
+          board[6][c] = { type: 'p', side: 'w' };
+          board[7][c] = { type: BACK_RANK[c], side: 'w' };
+        }
+      }
+      setActiveSide(side);
+      render();
+    }
+
+    function randomizeHalf(side) {
+      if (locked[side]) {
+        alert((side === 'w' ? "White" : "Black") + "'s half is locked. Unlock it first to edit.");
+        return;
+      }
+      clearHalf(side);
+      const rows = side === 'b' ? [0, 1, 2, 3] : [4, 5, 6, 7];
+      const coords = [];
+      rows.forEach(r => {
+        for (let c = 0; c < N; c++) coords.push([r, c]);
+      });
+      // Shuffle coordinates
+      for (let i = coords.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [coords[i], coords[j]] = [coords[j], coords[i]];
+      }
+
+      // Always place 1 King on own half
+      const [kr, kc] = coords.pop();
+      board[kr][kc] = { type: 'k', side };
+
+      // Place up to 7 additional random pieces (avoiding pawn on back rank)
+      const extrasCount = Math.floor(Math.random() * 6) + 3;
+      const pool = ['p', 'p', 'n', 'b', 'r', 'q'];
+      for (let i = 0; i < extrasCount && coords.length > 0; i++) {
+        const [r, c] = coords.pop();
+        let pieceType = pool[Math.floor(Math.random() * pool.length)];
+        if (pieceType === 'p' && (r === 0 || r === 7)) pieceType = 'q';
+        board[r][c] = { type: pieceType, side };
+      }
+
+      setActiveSide(side);
+      render();
+    }
+
+    function clearBoth() {
+      locked.w = false;
+      locked.b = false;
+      board = Array.from({ length: N }, () => Array(N).fill(null));
+      updateLockUI();
+      render();
+    }
+
+    function resetStandardBoth() {
+      locked.w = false;
+      locked.b = false;
+      board = Array.from({ length: N }, () => Array(N).fill(null));
+      applyStandardHalf('b');
+      applyStandardHalf('w');
+      updateLockUI();
+    }
+
+    function render() {
+      const el = document.getElementById("board");
+      el.innerHTML = "";
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const sq = document.createElement("div");
+          const isBlackHalf = r <= 3;
+          sq.className = "sq " + ((r + c) % 2 ? "dark" : "light") +
+            (isBlackHalf ? " black-half" : " white-half") +
+            (r === 3 ? " half-divider" : "");
+
+          const sideOwner = isBlackHalf ? 'b' : 'w';
+          if (locked[sideOwner]) sq.classList.add("locked-sq");
+
+          const v = board[r][c];
+          if (v) {
+            sq.textContent = GLYPH[v.type] || "";
+            sq.style.color = v.side === 'b' ? "#c0392b" : "#111";
+          }
+
+          sq.onclick = () => {
+            setActiveSide(sideOwner);
+            if (locked[sideOwner]) {
+              alert((sideOwner === 'w' ? "White" : "Black") + "'s half is locked.");
+              return;
+            }
+            board[r][c] = { type: selectedPiece[sideOwner], side: sideOwner };
+            render();
+          };
+
+          sq.oncontextmenu = (e) => {
+            e.preventDefault();
+            setActiveSide(sideOwner);
+            if (locked[sideOwner]) {
+              alert((sideOwner === 'w' ? "White" : "Black") + "'s half is locked.");
+              return;
+            }
+            board[r][c] = null;
+            render();
+          };
+
+          el.appendChild(sq);
+        }
+      }
+    }
+
+    function startGame() {
+      let fen = "";
+      for (let r = 0; r < N; r++) {
+        let empty = 0;
+        for (let c = 0; c < N; c++) {
+          const v = board[r][c];
+          if (!v) { empty++; continue; }
+          if (empty) { fen += empty; empty = 0; }
+          fen += v.side === 'w' ? v.type.toUpperCase() : v.type;
+        }
+        if (empty) fen += empty;
+        if (r < 7) fen += "/";
+      }
+      const turn = document.getElementById("turnSide").value;
+      const playMode = document.getElementById("playMode").value;
+      fen += ` ${turn} - - 0 1`;
+
+      const test = new Chess();
+      if (!test.load(fen)) {
+        alert("Invalid position: both White and Black must have one King, pawns cannot sit on the 1st/8th rank, and the side not to move cannot already be in check.");
+        return;
+      }
+
+      localStorage.setItem("customFen", fen);
+      window.location.href = `/game?mode=${playMode}&custom=1`;
+    }
+
+    buildPalettes();
+    resetStandardBoth();
+  </script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Standard Chess</title>
+  <link rel="stylesheet"
+        href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="game-wrap">
+    <h1 id="title">Standard Chess</h1>
+    <div id="board" style="width:480px; margin:0 auto;"></div>
+    <div id="status">White to move</div>
+    <button onclick="resetGame()">Reset</button>
+    <select id="botDepth" onchange="botDepth = Number(this.value)">
+      <option value="2">Bot: Easy</option>
+      <option value="3" selected>Bot: Medium</option>
+      <option value="4">Bot: Hard</option>
+    </select>
+    <a href="/"><button type="button">Lobby</button></a>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const mode = params.get("mode") || "pvp"; // "pvp" or "bot"
+    const custom = params.get("custom");
+    const startFen = custom ? localStorage.getItem("customFen") : null;
+
+    let botDepth = Number(document.getElementById("botDepth").value) || 3;
+    document.getElementById("title").innerText =
+      mode === "bot" ? "Player vs Bot" : "2 Player Chess";
+
+    let game = new Chess();
+    if (startFen && game.load(startFen)) {
+      if (custom) localStorage.removeItem("customFen");
+    }
+
+    const board = Chessboard('board', {
+      draggable: true,
+      position: game.fen(),
+      pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png',
+      onDrop: onDrop,
+      onSnapEnd: () => board.position(game.fen())
+    });
+    updateStatus();
+
+    if (mode === "bot" && !game.game_over() && game.turn() === 'b') {
+      setTimeout(makeBotMove, 300);
+    }
+
+    function onDrop(source, target) {
+      const move = game.move({ from: source, to: target, promotion: 'q' });
+      if (move === null) return 'snapback';
+      updateStatus();
+      if (mode === "bot" && !game.game_over() && game.turn() === 'b') {
+        setTimeout(makeBotMove, 300);
+      }
+    }
+
+    async function makeBotMove() {
+      const res = await fetch("/api/bot_move", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fen: game.fen(), depth: botDepth })
+      });
+      const data = await res.json();
+      if (data.move) {
+        const from = data.move.slice(0, 2);
+        const to = data.move.slice(2, 4);
+        const promotion = data.move.length > 4 ? data.move.slice(4, 5) : 'q';
+        game.move({ from, to, promotion });
+        board.position(game.fen());
+        updateStatus();
+      }
+    }
+
+    function updateStatus() {
+      let s = "";
+      if (game.in_checkmate()) s = "Checkmate!";
+      else if (game.in_draw()) s = "Draw";
+      else s = (game.turn() === 'w' ? "White" : "Black") + " to move";
+      document.getElementById("status").innerText = s;
+    }
+
+    function resetGame() {
+      game = new Chess();
+      board.position('start');
+      updateStatus();
+    }
+  </script>
+</body>
+</html>

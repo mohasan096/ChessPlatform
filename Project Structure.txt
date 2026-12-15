@@ -1,0 +1,13 @@
+chess/
+├── Backend.py
+├── requirements.txt
+├── templates/
+│   ├── index.html
+│   ├── game.html
+│   ├── 4_players.html
+│   └── custom_setup.html
+└── static/
+    ├── css/
+    │   └── style.css
+    └── js/
+        └── resetgame.js

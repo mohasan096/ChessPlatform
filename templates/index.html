@@ -1,0 +1,42 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+  <title>Chess Platform</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="lobby">
+    <h1>⚔️ Chess Platform</h1>
+    <div class="modes">
+      <a href="/game?mode=pvp" class="mode-card">
+        <h2>👥 2 Player</h2>
+        <p>Play against a friend on the same device.</p>
+      </a>
+      <a href="/game?mode=bot" class="mode-card">
+        <h2>🤖 Player vs Bot</h2>
+        <p>Challenge an AI opponent with adjustable difficulty.</p>
+      </a>
+      <a href="/four_player" class="mode-card">
+        <h2>🎯 4 Player Chess</h2>
+        <p>Free-for-all on a 12×12 board (Red, Blue, Yellow, Green).</p>
+      </a>
+      <a href="/custom_setup" class="mode-card">
+        <h2>🛠️ Custom Setup</h2>
+        <p>Place pieces anywhere on the board and start a custom match.</p>
+      </a>
+    </div>
+    <div class="how-to-play">
+      <h2>📖 How to Play</h2>
+      <ul>
+        <li><b>2 Player &amp; vs Bot:</b> Drag and drop pieces to move. Pawns promote automatically to Queens. Use the difficulty selector to switch between Easy, Medium, and Hard AI.</li>
+        <li><b>4 Player Chess (12×12):</b> Click a piece belonging to the active color (Red → Blue → Yellow → Green), then click a highlighted destination square.</li>
+        <li><b>Custom Setup:</b> Select White or Black and a piece icon, click squares to place pieces (right-click to remove), choose who moves first and your opponent type, then hit <b>Start Game</b> (each side requires one King).</li>
+      </ul>
+    </div>
+    <footer class="credits">
+      Created by <b>Mohammad Hasan Bin Abedin</b>, BUET ChE-24 &bull;
+      <a href="https://mohasan096.netlify.app" target="_blank" rel="noopener noreferrer">mohasan096.netlify.app</a>
+    </footer>
+  </div>
+</body>
+</html>

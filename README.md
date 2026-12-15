@@ -73,51 +73,7 @@ chess/
 ```
 
 ---
-
-## 🚀 Local Setup
-
-### Prerequisites
-* Python 3.9+
-* Stockfish installed locally
-
-### Installation
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/your-username/chess-platform.git
-   cd chess-platform
-   ```
-
-2. **Create and activate a virtual environment:**
-   ```bash
-   python -m venv venv
-   # Windows:
-   venv\Scripts\activate
-   # Linux/macOS:
-   source venv/bin/activate
-   ```
-
-3. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. **Configure Stockfish Path:**
-   In `Stfish.py`, ensure the Stockfish path points to your local executable:
-   * **Windows:** `C:/path/to/stockfish.exe`
-   * **Linux:** `/usr/games/stockfish`
-
-5. **Run the Flask app:**
-   ```bash
-   python Backend.py
-   ```
-   Open `http://127.0.0.1:5000/` in your browser.
-
----
-
-## ☁️ Deployment (Free Hosting with Stockfish)
-
-Because the AI mode uses **Stockfish**, Netlify/Vercel static hosting will not work (Stockfish requires a Python server and Linux binary). Deploy using **Render** with Docker:
+**Render** with Docker:
 
 1. Push your project to GitHub.
 2. Create a `Dockerfile` in the root directory:

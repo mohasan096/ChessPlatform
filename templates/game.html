@@ -11,6 +11,18 @@
     <h1 id="title">Standard Chess</h1>
     <div id="board" style="width:480px; margin:0 auto;"></div>
     <div id="status">White to move</div>
+    <div class="piece-set-control">
+      <label for="pieceSet">Piece design</label>
+      <select id="pieceSet" aria-label="Choose a chess piece design">
+        <option value="wikipedia">Wikipedia</option>
+        <option value="cburnett">Cburnett</option>
+        <option value="alpha">Alpha</option>
+        <option value="merida">Merida</option>
+        <option value="staunty">Staunty</option>
+        <option value="maestro">Maestro</option>
+      </select>
+      <span class="piece-set-preview" id="pieceSetPreview" aria-hidden="true"></span>
+    </div>
     <button onclick="resetGame()">Reset</button>
     <select id="botDepth" onchange="botDepth = Number(this.value)">
       <option value="2">Bot: Easy</option>
@@ -29,6 +41,36 @@
     const custom = params.get("custom");
     const startFen = custom ? localStorage.getItem("customFen") : null;
 
+    const pieceSetUrls = {
+      wikipedia: piece => `https://chessboardjs.com/img/chesspieces/wikipedia/${piece}.png`,
+      cburnett: piece => `https://lichess1.org/assets/piece/cburnett/${piece}.svg`,
+      alpha: piece => `https://lichess1.org/assets/piece/alpha/${piece}.svg`,
+      merida: piece => `https://lichess1.org/assets/piece/merida/${piece}.svg`,
+      staunty: piece => `https://lichess1.org/assets/piece/staunty/${piece}.svg`,
+      maestro: piece => `https://lichess1.org/assets/piece/maestro/${piece}.svg`
+    };
+    const pieceSetSelect = document.getElementById("pieceSet");
+    const savedPieceSet = localStorage.getItem("chessPieceSet");
+    let selectedPieceSet = Object.prototype.hasOwnProperty.call(pieceSetUrls, savedPieceSet)
+      ? savedPieceSet
+      : "wikipedia";
+    pieceSetSelect.value = selectedPieceSet;
+
+    function pieceImageUrl(set, piece) {
+      return pieceSetUrls[set](piece);
+    }
+
+    function updatePieceSetPreview() {
+      const preview = document.getElementById("pieceSetPreview");
+      preview.innerHTML = "";
+      ["wK", "bK"].forEach(piece => {
+        const image = document.createElement("img");
+        image.src = pieceImageUrl(selectedPieceSet, piece);
+        image.alt = "";
+        preview.appendChild(image);
+      });
+    }
+
     let botDepth = Number(document.getElementById("botDepth").value) || 3;
     document.getElementById("title").innerText =
       mode === "bot" ? "Player vs Bot" : "2 Player Chess";
@@ -41,10 +83,18 @@
     const board = Chessboard('board', {
       draggable: true,
       position: game.fen(),
-      pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png',
+      pieceTheme: piece => pieceImageUrl(selectedPieceSet, piece),
       onDrop: onDrop,
       onSnapEnd: () => board.position(game.fen())
     });
+    pieceSetSelect.addEventListener("change", () => {
+      selectedPieceSet = pieceSetSelect.value;
+      localStorage.setItem("chessPieceSet", selectedPieceSet);
+      updatePieceSetPreview();
+      board.clear();
+      board.position(game.fen());
+    });
+    updatePieceSetPreview();
     updateStatus();
 
     if (mode === "bot" && !game.game_over() && game.turn() === 'b') {

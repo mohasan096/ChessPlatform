@@ -26,6 +26,21 @@ button {
 }
 button:hover { background: #4a4a4c; }
 select { padding: 8px; border-radius: 8px; }
+.piece-set-control {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 4px;
+  padding: 6px 10px;
+  border: 1px solid #3a3a3c;
+  border-radius: 10px;
+  background: #2c2c2e;
+}
+.piece-set-control label { font-weight: 600; }
+.piece-set-preview { display: inline-flex; gap: 2px; align-items: center; }
+.piece-set-preview img { width: 30px; height: 30px; }
 .how-to-play {
   margin-top: 28px; padding: 20px 24px; border-radius: 14px;
   background: #2c2c2e; text-align: left; line-height: 1.6;
